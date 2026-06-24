@@ -1,0 +1,50 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+
+# Set the VM timezone so cron fires in the customer's local time.
+# IMPORTANT: Azure Linux VMs default to UTC. cron below runs in THIS timezone.
+# For a "must be available by 08:00 CET" need, either set this to the customer's
+# zone (e.g. Europe/Berlin) and keep cron in local time, OR leave UTC and convert
+# the cron hours to UTC yourself. Default UTC keeps behaviour explicit.
+timezone: ${vm_timezone}
+
+write_files:
+  - path: /opt/vm-autostart/ensure-vm-capacity.sh
+    permissions: '0755'
+    owner: root:root
+    encoding: b64
+    content: ${ensure_script_b64}
+
+  - path: /opt/vm-autostart/restore-original-sku.sh
+    permissions: '0755'
+    owner: root:root
+    encoding: b64
+    content: ${restore_script_b64}
+
+  - path: /etc/cron.d/vm-autostart
+    permissions: '0644'
+    owner: root:root
+    content: |
+      SHELL=/bin/bash
+      PATH=/usr/local/bin:/usr/bin:/bin
+      # NOTE: cron runs in the VM timezone (set via cloud-init 'timezone', here: ${vm_timezone}).
+      # Azure default is UTC. If the customer needs local-time windows (e.g. 08:00 CET),
+      # set vm_timezone=Europe/Berlin OR convert the hours below to UTC.
+      # Start developer-seat VMs ahead of need (capacity fallback on failure)
+      ${ensure_cron} root RG=${target_rg} /opt/vm-autostart/ensure-vm-capacity.sh >> /var/log/ensure-vm.log 2>&1
+      # Roll back any downgraded VMs after hours
+      ${restore_cron} root RG=${target_rg} /opt/vm-autostart/restore-original-sku.sh >> /var/log/restore-vm.log 2>&1
+
+runcmd:
+  # Install the Azure CLI
+  - [ bash, -lc, "curl -sL https://aka.ms/InstallAzureCLIDeb | bash" ]
+  # Sign in as the VM's system-assigned managed identity (no stored secrets)
+  - [ bash, -lc, "az login --identity" ]
+  - [ bash, -lc, "az account set --subscription ${subscription_id} || true" ]
+  # Pre-create log files
+  - [ bash, -lc, "touch /var/log/ensure-vm.log /var/log/restore-vm.log" ]
+  # Reload cron so /etc/cron.d/vm-autostart is picked up
+  - [ bash, -lc, "systemctl restart cron || service cron restart || true" ]
+
+final_message: "vm-capacity-autostart provisioned. Scripts in /opt/vm-autostart, schedule in /etc/cron.d/vm-autostart."

@@ -1,0 +1,19 @@
+# Logs produced by the scripts
+*.log
+
+# Local editor / OS noise
+.DS_Store
+*.swp
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+!terraform/terraform.tfvars.example
+terraform/crash.log
+
+# Chinese reference copies — kept locally, NOT shipped to the (English-only) customer repo
+*-zhcn.*
+scripts-zhcn/

@@ -1,0 +1,18 @@
+# ----- Required -----
+# Existing resource group whose VMs must be started.
+target_resource_group_name = "rg-developer-seats"
+
+# SSH public key for logging into the management VM.
+ssh_public_key = "ssh-rsa AAAA... your-key-here"
+# Tip: ssh_public_key = file("~/.ssh/id_rsa.pub")  # (set this in main via -var or here as a literal)
+
+# ----- Optional (defaults shown) -----
+# subscription_id            = ""               # empty = use current `az account`
+# location                   = "westeurope"。   # where cron vm locates
+# mgmt_resource_group_name   = "rg-vm-autostart-mgmt"
+# vm_size                    = "Standard_B1s"
+# admin_username             = "azureuser"
+# allowed_ssh_cidr           = "203.0.113.4/32" # restrict to your IP
+# ensure_cron                = "0 7 * * 1-5"
+# restore_cron               = "0 20 * * 1-5"
+# vm_timezone                = "UTC"           # cron runs in this zone; set "Europe/Berlin" for CET
